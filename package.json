@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "sync-ui": "node scripts/sync-ui.mjs"
+    "sync-ui": "node scripts/sync-ui.mjs",
+    "sync-demo": "node scripts/sync-demo.mjs"
   },
   "dependencies": {
     "@fontsource/saira": "^5.2.0",

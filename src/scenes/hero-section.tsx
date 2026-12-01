@@ -1,20 +1,13 @@
-import { useRef } from "react";
-import { motion, useScroll, useTransform } from "motion/react";
+import { motion } from "motion/react";
 
 import { EASE } from "~/lib/motion";
 import { usePhone } from "~/lib/phone";
-import { DownloadButton, GithubButton } from "~/parts/site";
-import { HeroScene, TOUR_LENGTH } from "~/scenes/hero";
-
-/** How far the page scrolls for each step of the tour, as a share of the screen height. */
-const STEP_VH = 150;
+import { DemoWindow } from "~/scenes/demo-window";
+import { DownloadButton, GithubButton, Reveal } from "~/parts/site";
 
 export function HeroSection() {
-  const tour = useRef<HTMLDivElement>(null);
+  // The window is too small to read or tap on a phone, so there the video is the whole show.
   const phone = usePhone();
-  // The window stays in place while the page scrolls past it; the notes come one by one.
-  const { scrollYProgress } = useScroll({ target: tour, offset: ["start start", "end end"] });
-  const progress = useTransform(scrollYProgress, (v) => v);
 
   return (
     <section className="relative">
@@ -62,17 +55,27 @@ export function HeroSection() {
         </motion.p>
       </div>
 
-      <div ref={tour} className="relative mt-6 md:mt-10" style={{ height: `calc(100vh + ${TOUR_LENGTH * STEP_VH}vh)` }}>
-        {/* The window is filmed over the whole pinned screen, so zooming in fills the screen with the part. */}
-        <motion.div
-          className="sticky top-0 h-screen"
-          initial={{ opacity: 0, y: 40 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 1, delay: 0.3, ease: EASE }}
-        >
-          <HeroScene progress={progress} phone={phone} />
-        </motion.div>
+      {/* The promo video comes first. It never starts by itself (it has music). */}
+      <div className="mx-auto mt-12 max-w-[1000px] px-5 md:mt-16">
+        <Reveal className="plate-1 corner-squircle overflow-hidden rounded-[22px] p-2 md:rounded-[28px] md:p-3">
+          <video
+            className="corner-squircle aspect-video w-full rounded-[14px] bg-black md:rounded-[18px]"
+            src="/minimail-video.mp4"
+            poster="/minimail-video-poster.jpg"
+            controls
+            playsInline
+            preload="none"
+            aria-label="MiniMail in two minutes"
+          />
+        </Reveal>
       </div>
+
+      {/* Then the app itself, to try. */}
+      {!phone && (
+        <div className="mt-12 pb-20 md:mt-16 md:pb-28">
+          <DemoWindow />
+        </div>
+      )}
     </section>
   );
 }
