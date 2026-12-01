@@ -22,7 +22,12 @@ import {
 
 import { FLAT_KEY } from "@/components/ui/keys";
 import { cn } from "@/lib/utils";
+import type { AccountId } from "~/lib/demo";
 import { AccountMark } from "~/parts/mail";
+
+/** The shadow a window casts on the page. */
+export const WINDOW_SHADOW =
+  "var(--raise-1), 0 30px 60px -12px rgb(var(--shade-rgb) / 0.28), 0 18px 36px -18px rgb(var(--shade-rgb) / 0.3)";
 
 /** A macOS window of plastic: one panel with the traffic lights in its corner. */
 export function AppWindow({ children, className, style }: { children: ReactNode; className?: string; style?: React.CSSProperties }) {
@@ -30,8 +35,7 @@ export function AppWindow({ children, className, style }: { children: ReactNode;
     <div
       className={cn("plastic corner-squircle relative overflow-hidden rounded-[22px] text-foreground", className)}
       style={{
-        boxShadow:
-          "var(--raise-1), 0 30px 60px -12px rgb(var(--shade-rgb) / 0.28), 0 18px 36px -18px rgb(var(--shade-rgb) / 0.3)",
+        boxShadow: WINDOW_SHADOW,
         ...style,
       }}
     >
@@ -107,35 +111,49 @@ export const FOLDER_ACTIVE: Record<FolderId, string> = {
   spam: "grain shadow-raise-2 bg-amber/15 text-amber",
 };
 
-export function FolderKeys({ on = ["inbox"] }: { on?: FolderId[] }) {
+export function FolderKeys({ on = ["inbox"], onToggle }: { on?: FolderId[]; onToggle?: (id: FolderId) => void }) {
   return (
     <div data-note="folders" className="corner-squircle flex items-center gap-1 rounded-[14px] p-1 shadow-raise-1">
-      {FOLDERS.map(({ id, icon: Icon }) => (
-        <span
-          key={id}
-          className={cn("flex size-8 items-center justify-center rounded-[10px] transition-all duration-300", on.includes(id) ? FOLDER_ACTIVE[id] : "text-foreground")}
-        >
-          <Icon className="size-[18px]" />
-        </span>
-      ))}
+      {FOLDERS.map(({ id, label, icon: Icon }) => {
+        const className = cn(
+          "flex size-8 items-center justify-center rounded-[10px] transition-all duration-300",
+          on.includes(id) ? FOLDER_ACTIVE[id] : cn("text-foreground", onToggle && FLAT_KEY),
+        );
+        return onToggle ? (
+          <button key={id} type="button" title={label} aria-pressed={on.includes(id)} onClick={() => onToggle(id)} className={className}>
+            <Icon className="size-[18px]" />
+          </button>
+        ) : (
+          <span key={id} className={className}>
+            <Icon className="size-[18px]" />
+          </span>
+        );
+      })}
     </div>
   );
 }
 
-function ViewTabs({ active = "Smart" }: { active?: string }) {
+export const VIEWS = ["Smart", "Sender", "List"] as const;
+export type View = (typeof VIEWS)[number];
+
+function ViewTabs({ active = "Smart", onSelect }: { active?: View; onSelect?: (view: View) => void }) {
   return (
     <div data-note="views" className="corner-squircle inline-flex h-10 items-center justify-center gap-1 rounded-[15px] p-[5px] text-muted-foreground shadow-raise-1">
-      {["Smart", "Sender", "List"].map((tab) => (
-        <span
-          key={tab}
-          className={cn(
-            "corner-squircle inline-flex items-center justify-center whitespace-nowrap rounded-[10px] px-3 py-1.5 text-sm font-medium",
-            tab === active && "plate-2 text-foreground",
-          )}
-        >
-          {tab}
-        </span>
-      ))}
+      {VIEWS.map((tab) => {
+        const className = cn(
+          "corner-squircle inline-flex items-center justify-center whitespace-nowrap rounded-[10px] px-3 py-1.5 text-sm font-medium transition-colors",
+          tab === active ? "plate-2 text-foreground" : onSelect && "hover:text-foreground",
+        );
+        return onSelect ? (
+          <button key={tab} type="button" aria-pressed={tab === active} onClick={() => onSelect(tab)} className={className}>
+            {tab}
+          </button>
+        ) : (
+          <span key={tab} className={className}>
+            {tab}
+          </span>
+        );
+      })}
     </div>
   );
 }
@@ -156,32 +174,69 @@ export function ComposeKey() {
   );
 }
 
+export const ACCOUNT_NAMES: Record<AccountId, string> = { gmail: "Gmail", uni: "University", outlook: "Outlook" };
+
+/** What makes the header clickable (the hero, once its tour is over); without it the header is a still picture. */
+export interface HeaderControls {
+  view: View;
+  onView: (view: View) => void;
+  account: AccountId | "all";
+  /** Goes to the next account, then back to all of them. */
+  onAccount: () => void;
+  folders: FolderId[];
+  onFolder: (id: FolderId) => void;
+}
+
 /** The bar above the list: title, accounts, views, folder keys, search and compose. */
-export function ListHeader({ title = "All Mail", folders, compact = false }: { title?: string; folders?: FolderId[]; compact?: boolean }) {
+export function ListHeader({
+  title = "All Mail",
+  folders,
+  compact = false,
+  controls,
+}: {
+  title?: string;
+  folders?: FolderId[];
+  compact?: boolean;
+  controls?: HeaderControls;
+}) {
+  const account = controls?.account ?? "all";
+  const marks: AccountId[] = account === "all" ? ["gmail", "uni", "outlook"] : [account];
+  const pill = (
+    <>
+      <span className="flex -space-x-1.5">
+        {marks.map((mark) => (
+          <span key={mark} className="plate-3 flex size-6 items-center justify-center rounded-full">
+            <AccountMark account={mark} size={14} />
+          </span>
+        ))}
+      </span>
+      <span className="text-sm font-medium">{account === "all" ? "All accounts" : ACCOUNT_NAMES[account]}</span>
+      <ChevronDown className="size-4 text-muted-foreground" />
+    </>
+  );
+  const pillClass = "corner-squircle ml-2 flex h-9 items-center gap-2 rounded-full pl-1.5 pr-3 shadow-raise-1";
   return (
     <div className="flex h-[60px] shrink-0 items-center gap-3 pr-5 pt-3">
       <h2 className="pl-1 text-[19px] font-semibold tracking-[-0.01em]">{title}</h2>
       {!compact && (
         <>
-          <span data-note="accounts" className="corner-squircle ml-2 flex h-9 items-center gap-2 rounded-full pl-1.5 pr-3 shadow-raise-1">
-            <span className="flex -space-x-1.5">
-              {(["gmail", "uni", "outlook"] as const).map((account) => (
-                <span key={account} className="plate-3 flex size-6 items-center justify-center rounded-full">
-                  <AccountMark account={account} size={14} />
-                </span>
-              ))}
+          {controls ? (
+            <button type="button" data-note="accounts" onClick={controls.onAccount} className={cn(pillClass, "transition-shadow hover:plate-2")}>
+              {pill}
+            </button>
+          ) : (
+            <span data-note="accounts" className={pillClass}>
+              {pill}
             </span>
-            <span className="text-sm font-medium">All accounts</span>
-            <ChevronDown className="size-4 text-muted-foreground" />
-          </span>
+          )}
           <IconKey icon={RefreshCw} />
-          <ViewTabs />
+          <ViewTabs active={controls?.view} onSelect={controls?.onView} />
         </>
       )}
       <span className="flex-1" />
       {!compact && <IconKey icon={CheckCheck} />}
       {!compact && <IconKey icon={MailOpen} />}
-      <FolderKeys on={folders} />
+      <FolderKeys on={controls?.folders ?? folders} onToggle={controls?.onFolder} />
       <IconKey icon={Search} />
       <ComposeKey />
     </div>

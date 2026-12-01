@@ -122,11 +122,21 @@ export function ReadDot({ unread }: { unread?: boolean }) {
 /** One conversation in the list (the app's single-line row). */
 export const ThreadRow = forwardRef<
   HTMLDivElement,
-  { row: Row; selected?: boolean; hovered?: boolean; className?: string; nameWidth?: number; showAccount?: boolean; trailing?: ReactNode }
->(function ThreadRow({ row, selected, hovered, className, nameWidth = 200, showAccount = true, trailing }, ref) {
+  {
+    row: Row;
+    selected?: boolean;
+    hovered?: boolean;
+    className?: string;
+    nameWidth?: number;
+    showAccount?: boolean;
+    trailing?: ReactNode;
+    onClick?: () => void;
+  }
+>(function ThreadRow({ row, selected, hovered, className, nameWidth = 200, showAccount = true, trailing, onClick }, ref) {
   return (
     <div
       ref={ref}
+      onClick={onClick}
       className={cn(
         "corner-squircle relative mx-2 flex h-10 select-none items-center gap-2.5 rounded-xl px-3 text-[13px] transition-shadow",
         selected ? "grain sel-tint shadow-raise-1 ring-1 ring-inset ring-sidebar-primary/60" : hovered ? "plate-1" : "",
